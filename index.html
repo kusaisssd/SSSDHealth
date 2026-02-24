@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SSSD Health Sector Dashboard 2025</title>
+    
+    <!-- Leaflet CSS for Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-orange: #ff6b35;
+            --secondary-orange: #f7931e;
+            --dark-orange: #e8590c;
+            --light-orange: #ffa574;
+            --accent-yellow: #ffc045;
+            --dark-bg: #1a1a1a;
+            --card-bg: #ffffff;
+            --text-primary: #2d2d2d;
+            --text-secondary: #666666;
+            --border-color: #e5e5e5;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+             
+
+            font-family: 'Poppins', 'Cairo', sans-serif;
+            background: linear-gradient(135deg, #ff6b35 0%, #f7931e 50%, #ffc045 100%);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        [dir="rtl"] body {
+            font-family: 'Cairo', 'Poppins', sans-serif;
+        }
+
+        /* Header */
+        header {
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(10px);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            flex-shrink: 0;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--primary-orange), var(--secondary-orange));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: white;
+            font-weight: 800;
+            box-shadow: 0 4px 12px rgba(255, 107, 53, 0.4);
+        }
+
+        .org-title {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .org-name {
+            font-size: 1.2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary-orange), var(--dark-orange));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .org-subtitle {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+        }
+
+        .lang-toggle {
+            background: linear-gradient(135deg, var(--primary-orange), var(--secondary-orange));
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
+        }
+
+        .lang-toggle:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(255, 107, 53, 0.4);
+        }
+
+        .date-badge {
+            background: rgba(255, 192, 69, 0.2);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-weight: 600;
+            color: var(--dark-orange);
+            border: 2px solid var(--accent-yellow);
+            font-size: 0.85rem;
+        }
+
+        /* Main Container - No Scroll */
+        .main-container {
+            flex: 1;
+            display: flex;
+            padding: 1rem 2rem;
+            gap: 1rem;
+            overflow: hidden;
+            height: calc(100vh - 82px);
+        }
+
+        /* Left Side - Map */
+        .map-section {
+            flex: 1;
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 1rem;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .map-header {
+            margin-bottom: 0.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .map-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        #map {
+            flex: 1;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            margin-bottom: 0.75rem;
+        }
+
+        .map-controls {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+        }
+
+        .map-btn {
+            padding: 0.5rem 1rem;
+            border: 2px solid var(--border-color);
+            background: var(--card-bg);
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+
+        .map-btn:hover {
+            background: var(--primary-orange);
+            color: white;
+            border-color: var(--primary-orange);
+            transform: translateY(-2px);
+        }
+
+        .map-btn.active {
+            background: var(--primary-orange);
+            color: white;
+            border-color: var(--primary-orange);
+        }
+
+        /* Right Side - Programs */
+        .right-section {
+             zoom: 0.75;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            overflow: hidden;
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.75rem;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            padding: 1rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary-orange), var(--secondary-orange));
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary-orange), var(--dark-orange));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+            margin-top: 0.25rem;
+        }
+
+        /* Programs Grid */
+        .programs-grid {
+            
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .program-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 1.25rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid var(--primary-orange);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: all 0.3s ease;
+        }
+
+        .program-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(255, 107, 53, 0.3);
+        }
+
+        [dir="rtl"] .program-card {
+            border-left: none;
+            border-right: 4px solid var(--primary-orange);
+        }
+
+        .program-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .program-icon {
+            font-size: 2rem;
+            filter: grayscale(0.2) hue-rotate(10deg);
+        }
+
+        .program-info {
+            flex: 1;
+        }
+
+        .program-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .program-subtitle {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+        }
+
+        .program-description {
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            line-height: 1.4;
+            margin-top: 0.5rem;
+            padding-top: 0.5rem;
+            border-top: 1px solid rgba(255, 107, 53, 0.15);
+        }
+
+        .program-number {
+            font-size: 2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary-orange), var(--secondary-orange));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .program-details {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .program-stats {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .stat-item {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+        }
+
+        .stat-item strong {
+            color: var(--primary-orange);
+            font-weight: 700;
+        }
+
+        /* Demographics Bar */
+        .demographics {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 1rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+
+        .demo-item {
+            text-align: center;
+        }
+
+        .demo-percentage {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary-orange), var(--secondary-orange));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .demo-label {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+            margin-top: 0.25rem;
+        }
+
+        /* Custom Leaflet Popup */
+        .custom-popup {
+            font-family: 'Poppins', 'Cairo', sans-serif;
+        }
+
+        .popup-title {
+            font-weight: 700;
+            font-size: 1rem;
+            color: var(--primary-orange);
+            margin-bottom: 0.5rem;
+        }
+
+        .popup-info {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin: 0.25rem 0;
+        }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .stat-card, .program-card {
+            animation: fadeInUp 0.6s ease-out;
+            animation-fill-mode: both;
+        }
+
+        .stat-card:nth-child(1) { animation-delay: 0.1s; }
+        .stat-card:nth-child(2) { animation-delay: 0.15s; }
+        .stat-card:nth-child(3) { animation-delay: 0.2s; }
+        .stat-card:nth-child(4) { animation-delay: 0.25s; }
+
+        .program-card:nth-child(1) { animation-delay: 0.1s; }
+        .program-card:nth-child(2) { animation-delay: 0.15s; }
+        .program-card:nth-child(3) { animation-delay: 0.2s; }
+        .program-card:nth-child(4) { animation-delay: 0.25s; }
+        .program-card:nth-child(5) { animation-delay: 0.3s; }
+        .program-card:nth-child(6) { animation-delay: 0.35s; }
+
+        /* Responsive adjustments */
+        @media (max-width: 1400px) {
+            .main-container {
+                flex-direction: column;
+                overflow-y: auto;
+                height: auto;
+            }
+            
+            .map-section {
+                height: 50vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <div class="logo-section">
+            <div class="logo"></div>
+            <div class="org-title">
+                <div class="org-name" data-en="Syrian Society for Social Development" data-ar="الجمعية السورية للتنمية الاجتماعية">
+                    Syrian Society for Social Development
+                </div>
+                <div class="org-subtitle" data-en="Health Sector Capacity Dashboard - 2025" data-ar="لوحة معلومات قطاع الصحة - 2025">
+                    Health Sector Capacity Dashboard - 2025
+                </div>
+            </div>
+        </div>
+        <div class="header-actions">
+            <div class="date-badge">📅 Till 2025</div>
+            <button class="lang-toggle" onclick="toggleLanguage()">
+                <span data-en="العربية" data-ar="English">العربية</span>
+            </button>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <!-- Left Section - Map -->
+        <div class="map-section">
+            <div class="map-header">
+                <h2 class="map-title" data-en="Syria Health Service Locations" data-ar="مواقع الخدمات الصحية">Syria Health Service Locations</h2>
+            </div>
+            <div id="map"></div>
+            <div class="map-controls">
+                <button class="map-btn active" onclick="toggleLayer('centers')" id="centersBtn">
+                    <span>🏥</span>
+                    <span data-en="Health Centers" data-ar="المراكز">Health Centers</span>
+                </button>
+                <button class="map-btn active" onclick="toggleLayer('mobile')" id="mobileBtn">
+                    <span>🚑</span>
+                    <span data-en="Mobile Teams" data-ar="الفرق المتنقلة">Mobile Teams</span>
+                </button>
+                <button class="map-btn" onclick="showAll()">
+                    <span data-en="Show All" data-ar="إظهار الكل">Show All</span>
+                </button>
+                <button class="map-btn" onclick="hideAll()">
+                    <span data-en="Clear" data-ar="إخفاء">Clear</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Right Section -->
+        <div class="right-section">
+            <!-- Stats Overview -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value counter" data-target="113500">0</div>
+                    <div class="stat-label" data-en="Total Beneficiaries" data-ar="إجمالي المستفيدين">Total Beneficiaries</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value counter" data-target="10">0</div>
+                    <div class="stat-label" data-en="Health Points" data-ar="النقاط الصحية">Health Points</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value counter" data-target="12">0</div>
+                    <div class="stat-label" data-en="Mobile Teams" data-ar="الفرق المتنقلة">Mobile Teams</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value counter" data-target="157">0</div>
+                    <div class="stat-label" data-en="Health Volunteers" data-ar="المتطوعون">Health Volunteers</div>
+                </div>
+            </div>
+
+            <!-- Programs Grid -->
+            <div class="programs-grid">
+                <!-- Program 1 -->
+                <div class="program-card">
+                    <div class="program-header">
+                        <div class="program-icon">🏥</div>
+                        <div class="program-info">
+                            <div class="program-title" data-en="Fixed Health Centers" data-ar="المراكز الصحية الثابتة">Fixed Health Centers</div>
+                            <div class="program-subtitle" data-en="9 Governorates" data-ar="9 محافظات">9 Governorates</div>
+                        </div>
+                    </div>
+                    <div class="program-description" data-en="Delivering medical consultations, emergency care, health awareness sessions, and community outreach. Each center includes mobile teams for surrounding areas." data-ar="تقديم الاستشارات الطبية والرعاية الطارئة وجلسات التوعية الصحية والتواصل المجتمعي. يشمل كل مركز فرقاً متنقلة للمناطق المحيطة.">
+                        Delivering medical consultations, emergency care, health awareness sessions, and community outreach. Each center includes mobile teams for surrounding areas.
+                    </div>
+                    <div class="program-details">
+                        <div class="program-stats">
+                            <div class="stat-item"><strong>10</strong> <span data-en="Health Points" data-ar="نقطة صحية">Health Points</span></div>
+                            <div class="stat-item"><strong>157</strong> <span data-en="Volunteers" data-ar="متطوع">Volunteers</span></div>
+                        </div>
+                        <div class="program-number">113.5K</div>
+                    </div>
+                </div>
+
+                <!-- Program 2 -->
+                <div class="program-card">
+                    <div class="program-header">
+                        <div class="program-icon">🚑</div>
+                        <div class="program-info">
+                            <div class="program-title" data-en="Mobile Health Teams" data-ar="الفرق الصحية المتنقلة">Mobile Health Teams</div>
+                            <div class="program-subtitle" data-en="Reproductive Health Focus" data-ar="تركيز على الصحة الإنجابية">Reproductive Health Focus</div>
+                        </div>
+                    </div>
+                    <div class="program-description" data-en="Serving rural and hard-to-reach regions with medical examinations, consultations, and medications focusing on reproductive health and general public health." data-ar="خدمة المناطق الريفية والنائية بالفحوصات الطبية والاستشارات والأدوية مع التركيز على الصحة الإنجابية والصحة العامة.">
+                        Serving rural and hard-to-reach regions with medical examinations, consultations, and medications focusing on reproductive health and general public health.
+                    </div>
+                    <div class="program-details">
+                        <div class="program-stats">
+                            <div class="stat-item"><strong>12</strong> <span data-en="Teams" data-ar="فريق">Teams</span></div>
+                            <div class="stat-item"><strong>20K</strong> <span data-en="RH Services" data-ar="خدمات إنجابية">RH Services</span></div>
+                        </div>
+                        <div class="program-number">385K</div>
+                    </div>
+                </div>
+
+                <!-- Program 3 -->
+                <div class="program-card">
+                    <div class="program-header">
+                        <div class="program-icon">💊</div>
+                        <div class="program-info">
+                            <div class="program-title" data-en="Medical In-Kind" data-ar="المساعدات الطبية">Medical In-Kind</div>
+                            <div class="program-subtitle" data-en="Equipment & Supplies" data-ar="المعدات واللوازم">Equipment & Supplies</div>
+                        </div>
+                    </div>
+                    <div class="program-description" data-en="Providing vital supplies to support recovery including medicines, medical equipment, and hygiene kits for individuals and health facilities." data-ar="توفير الإمدادات الحيوية لدعم التعافي بما في ذلك الأدوية والمعدات الطبية ومجموعات النظافة للأفراد والمرافق الصحية.">
+                        Providing vital supplies to support recovery including medicines, medical equipment, and hygiene kits for individuals and health facilities.
+                    </div>
+                    <div class="program-details">
+                        <div class="program-stats">
+                            <div class="stat-item"><strong>10+</strong> <span data-en="Categories" data-ar="فئة">Categories</span></div>
+                            <div class="stat-item"><strong>1.9K</strong> <span data-en="BP Devices" data-ar="جهاز ضغط">BP Devices</span></div>
+                        </div>
+                        <div class="program-number">6.8K</div>
+                    </div>
+                </div>
+
+                <!-- Program 4 -->
+                <div class="program-card">
+                    <div class="program-header">
+                        <div class="program-icon">👨‍👩‍👧‍👦</div>
+                        <div class="program-info">
+                            <div class="program-title" data-en="Community Health" data-ar="الصحة المجتمعية">Community Health</div>
+                            <div class="program-subtitle" data-en="6 Governorates, 348 Locations" data-ar="6 محافظات، 348 موقع">6 Governorates, 348 Locations</div>
+                        </div>
+                    </div>
+                    <div class="program-description" data-en="Promoting sustainable wellness by empowering communities with knowledge on prevention, nutrition, and sanitation through awareness sessions." data-ar="تعزيز الصحة المستدامة من خلال تمكين المجتمعات بالمعرفة حول الوقاية والتغذية والصرف الصحي عبر جلسات التوعية.">
+                        Promoting sustainable wellness by empowering communities with knowledge on prevention, nutrition, and sanitation through awareness sessions.
+                    </div>
+                    <div class="program-details">
+                        <div class="program-stats">
+                            <div class="stat-item"><strong>19.4K</strong> <span data-en="Education Sessions" data-ar="جلسة تثقيف">Education</span></div>
+                            <div class="stat-item"><strong>8.1K</strong> <span data-en="Individual Advice" data-ar="مشورة فردية">Advice</span></div>
+                        </div>
+                        <div class="program-number">44K</div>
+                    </div>
+                </div>
+
+                <!-- Program 5 -->
+                <div class="program-card">
+                    <div class="program-header">
+                        <div class="program-icon">🧠</div>
+                        <div class="program-info">
+                            <div class="program-title" data-en="Mental Health" data-ar="الصحة النفسية">Mental Health</div>
+                            <div class="program-subtitle" data-en="UNHCR Funded (97.2%)" data-ar="ممول من المفوضية (97.2%)">UNHCR Funded (97.2%)</div>
+                        </div>
+                    </div>
+                    <div class="program-description" data-en="Evidence-based programs with individual & group counseling by qualified professionals, plus psychosocial activities to build resilience and community well-being." data-ar="برامج قائمة على الأدلة مع الإرشاد الفردي والجماعي من قبل محترفين مؤهلين، بالإضافة إلى أنشطة نفسية اجتماعية لبناء المرونة والرفاه المجتمعي.">
+                        Evidence-based programs with individual & group counseling by qualified professionals, plus psychosocial activities to build resilience and community well-being.
+                    </div>
+                    <div class="program-details">
+                        <div class="program-stats">
+                            <div class="stat-item"><strong>7.4K</strong> <span data-en="Sessions" data-ar="جلسة">Sessions</span></div>
+                            <div class="stat-item"><strong>6</strong> <span data-en="Governorates" data-ar="محافظة">Governorates</span></div>
+                        </div>
+                        <div class="program-number">32K</div>
+                    </div>
+                </div>
+
+                <!-- Program 6 -->
+                <div class="program-card">
+                    <div class="program-header">
+                        <div class="program-icon">🥗</div>
+                        <div class="program-info">
+                            <div class="program-title" data-en="Nutrition Programs" data-ar="برامج التغذية">Nutrition Programs</div>
+                            <div class="program-subtitle" data-en="All Age Groups" data-ar="جميع الفئات العمرية">All Age Groups</div>
+                        </div>
+                    </div>
+                    <div class="program-description" data-en="Combating malnutrition through vouchers for pregnant women, health awareness sessions, and individual consultations to prevent and address malnutrition causes." data-ar="مكافحة سوء التغذية من خلال القسائم للنساء الحوامل وجلسات التوعية الصحية والاستشارات الفردية لمنع ومعالجة أسباب سوء التغذية.">
+                        Combating malnutrition through vouchers for pregnant women, health awareness sessions, and individual consultations to prevent and address malnutrition causes.
+                    </div>
+                    <div class="program-details">
+                        <div class="program-stats">
+                            <div class="stat-item"><strong>66%</strong> <span data-en="Female 18-59" data-ar="إناث 18-59">Female 18-59</span></div>
+                            <div class="stat-item"><strong>68%</strong> <span data-en="Male <18" data-ar="ذكور <18">Male <18</span></div>
+                        </div>
+                        <div class="program-number">56K</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Demographics Bar -->
+            <div class="demographics">
+                <div class="demo-item">
+                    <div class="demo-percentage">77%</div>
+                    <div class="demo-label" data-en="IDPs" data-ar="نازحون">IDPs</div>
+                </div>
+                <div class="demo-item">
+                    <div class="demo-percentage">15%</div>
+                    <div class="demo-label" data-en="Refugees" data-ar="لاجئون">Refugees</div>
+                </div>
+                <div class="demo-item">
+                    <div class="demo-percentage">8%</div>
+                    <div class="demo-label" data-en="Returnees" data-ar="عائدون">Returnees</div>
+                </div>
+                <div class="demo-item">
+                    <div class="demo-percentage">33.1K</div>
+                    <div class="demo-label" data-en="Homs (Top)" data-ar="حمص (الأعلى)">Homs (Top)</div>
+                </div>
+                <div class="demo-item">
+                    <div class="demo-percentage">29.2K</div>
+                    <div class="demo-label" data-en="Aleppo" data-ar="حلب">Aleppo</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Language Toggle
+        let currentLang = 'en';
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'en' ? 'ar' : 'en';
+            document.documentElement.lang = currentLang;
+            document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+            
+            document.querySelectorAll('[data-en][data-ar]').forEach(element => {
+                element.textContent = element.getAttribute(`data-${currentLang}`);
+            });
+        }
+
+        // Counter Animation
+        function animateCounter(element) {
+            const target = parseInt(element.getAttribute('data-target'));
+            const duration = 2000;
+            const increment = target / (duration / 16);
+            let current = 0;
+
+            const timer = setInterval(() => {
+                current += increment;
+                if (current >= target) {
+                    element.textContent = target.toLocaleString();
+                    clearInterval(timer);
+                } else {
+                    element.textContent = Math.floor(current).toLocaleString();
+                }
+            }, 16);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('.counter').forEach(counter => {
+                animateCounter(counter);
+            });
+        });
+
+        // Initialize Map
+        const map = L.map('map').setView([34.8021, 38.9968], 6);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+
+        // Health Centers and Mobile Teams Data
+        const healthCenters = [
+            { name: 'Homs Health Center', lat: 34.7298, lng: 36.7156, beneficiaries: 33100 },
+            { name: 'Aleppo Health Center', lat: 36.2021, lng: 37.1343, beneficiaries: 29200 },
+            { name: 'Deir-ez-Zor Health Center', lat: 35.3369, lng: 40.1428, beneficiaries: 16200 },
+            { name: 'Al-Hasakeh Health Center', lat: 36.5024, lng: 40.7477, beneficiaries: 16200 },
+            { name: 'Hama Health Center', lat: 35.1320, lng: 36.7500, beneficiaries: 9700 },
+            { name: 'Idleb Health Center', lat: 35.9333, lng: 36.6333, beneficiaries: 8200 },
+            { name: 'Tartous Health Center', lat: 34.8890, lng: 35.8865, beneficiaries: 800 },
+            { name: 'Damascus Rural', lat: 33.5138, lng: 36.2765, beneficiaries: 5000 },
+            { name: 'Ar-Raqqa Health Center', lat: 35.9500, lng: 39.0167, beneficiaries: 4500 },
+            { name: 'Lattakia Health Center', lat: 35.5186, lng: 35.7850, beneficiaries: 3200 }
+        ];
+
+        const mobileTeams = [
+            { name: 'Homs Mobile Team 1', lat: 34.6500, lng: 36.6000 },
+            { name: 'Homs Mobile Team 2', lat: 34.8000, lng: 36.8000 },
+            { name: 'Aleppo Mobile Team 1', lat: 36.1500, lng: 37.2000 },
+            { name: 'Aleppo Mobile Team 2', lat: 36.2500, lng: 37.0500 },
+            { name: 'Deir-ez-Zor Mobile', lat: 35.2500, lng: 40.0500 },
+            { name: 'Al-Hasakeh Mobile', lat: 36.4500, lng: 40.6500 },
+            { name: 'Hama Mobile Team', lat: 35.0800, lng: 36.8000 },
+            { name: 'Idleb Mobile Team 1', lat: 35.8500, lng: 36.5500 },
+            { name: 'Idleb Mobile Team 2', lat: 36.0000, lng: 36.7000 },
+            { name: 'Ar-Raqqa Mobile', lat: 35.9000, lng: 38.9500 },
+            { name: 'Damascus Mobile', lat: 33.4500, lng: 36.3500 },
+            { name: 'Tartous Mobile', lat: 34.8500, lng: 35.9500 }
+        ];
+
+        // Custom Icons
+        const centerIcon = L.divIcon({
+            html: '<div style="background: linear-gradient(135deg, #ff6b35, #f7931e); color: white; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-size: 16px; box-shadow: 0 4px 12px rgba(255, 107, 53, 0.5); border: 3px solid white;">🏥</div>',
+            className: '',
+            iconSize: [32, 32]
+        });
+
+        const mobileIcon = L.divIcon({
+            html: '<div style="background: linear-gradient(135deg, #ffc045, #f7931e); color: white; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-size: 16px; box-shadow: 0 4px 12px rgba(255, 192, 69, 0.5); border: 3px solid white;">🚑</div>',
+            className: '',
+            iconSize: [32, 32]
+        });
+
+        // Layer Groups
+        const centersLayer = L.layerGroup();
+        const mobileLayer = L.layerGroup();
+
+        // Add Health Centers
+        healthCenters.forEach(center => {
+            const marker = L.marker([center.lat, center.lng], { icon: centerIcon })
+                .bindPopup(`
+                    <div class="custom-popup">
+                        <div class="popup-title">${center.name}</div>
+                        <div class="popup-info">📊 Beneficiaries: ${center.beneficiaries.toLocaleString()}</div>
+                        <div class="popup-info">🏥 Static Health Center</div>
+                    </div>
+                `);
+            centersLayer.addLayer(marker);
+        });
+
+        // Add Mobile Teams
+        mobileTeams.forEach(team => {
+            const marker = L.marker([team.lat, team.lng], { icon: mobileIcon })
+                .bindPopup(`
+                    <div class="custom-popup">
+                        <div class="popup-title">${team.name}</div>
+                        <div class="popup-info">🚑 Mobile Health Team</div>
+                        <div class="popup-info">📍 Rural & Remote Areas</div>
+                    </div>
+                `);
+            mobileLayer.addLayer(marker);
+        });
+
+        centersLayer.addTo(map);
+        mobileLayer.addTo(map);
+
+        // Layer Toggle Functions
+        function toggleLayer(type) {
+            const btn = document.getElementById(type === 'centers' ? 'centersBtn' : 'mobileBtn');
+            if (type === 'centers') {
+                if (map.hasLayer(centersLayer)) {
+                    map.removeLayer(centersLayer);
+                    btn.classList.remove('active');
+                } else {
+                    map.addLayer(centersLayer);
+                    btn.classList.add('active');
+                }
+            } else {
+                if (map.hasLayer(mobileLayer)) {
+                    map.removeLayer(mobileLayer);
+                    btn.classList.remove('active');
+                } else {
+                    map.addLayer(mobileLayer);
+                    btn.classList.add('active');
+                }
+            }
+        }
+
+        function showAll() {
+            map.addLayer(centersLayer);
+            map.addLayer(mobileLayer);
+            document.getElementById('centersBtn').classList.add('active');
+            document.getElementById('mobileBtn').classList.add('active');
+        }
+
+        function hideAll() {
+            map.removeLayer(centersLayer);
+            map.removeLayer(mobileLayer);
+            document.getElementById('centersBtn').classList.remove('active');
+            document.getElementById('mobileBtn').classList.remove('active');
+        }
+    </script>
+</body>
+</html>
